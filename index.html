@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#264e44">
+  <meta name="description" content="Excel, PDF veya metin dosyanızdaki kodları topluca QR koduna dönüştürün. PDF veya QR görselleri içeren Excel olarak indirin.">
+  <title>Kod QR · Toplu QR oluşturucu</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/qrcode.js"></script>
+  <script defer src="vendor/xlsx.min.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body class="booting">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Kod QR ana sayfa"><img src="icon.svg" width="38" height="38" alt=""><span>kod<span class="brand-light">qr</span><span class="brand-dot">.</span></span></a>
+    <span class="top-label">TOPLU QR OLUŞTURUCU</span>
+    <span class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 4.5 6v5c0 5 7.5 10 7.5 10S19.5 16 19.5 11V6L12 3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Dosyaların cihazında kalır</span></span>
+  </header>
+  <main>
+    <section class="intro"><h1>Maili yapıştır, barkod listesini al</h1><p>Mail tablosundaki barkodlar otomatik ayrılır. Listeyi kopyala veya QR çıktısı al.</p></section>
+    <div class="workspace">
+      <section class="input-panel panel" aria-labelledby="inputTitle">
+        <div class="section-title"><span class="step">01</span><div><h2 id="inputTitle">Kodlarını ekle</h2><p>Yeni dosya veya liste, öncekinin yerini alır.</p></div></div>
+        <div class="tabs" role="tablist" aria-label="Kod ekleme yöntemi"><button id="fileTab" class="tab" role="tab" aria-selected="false" aria-controls="filePanel">Dosya yükle</button><button id="textTab" class="tab active" role="tab" aria-selected="true" aria-controls="textPanel">Mail / liste yapıştır</button></div>
+        <div id="filePanel" role="tabpanel" aria-labelledby="fileTab" hidden>
+          <label class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Excel, PDF, CSV, metin veya görsel dosyası seç">
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,.pdf,.png,.jpg,.jpeg" hidden disabled>
+            <span class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+            <strong>Dosyanı buraya bırak</strong><span>veya <b>dosya seç</b></span>
+            <small>EXCEL · ODS · PDF · CSV · TXT · GÖRSEL</small>
+          </label>
+          <div id="fileInfo" class="file-info" hidden><div class="file-symbol">↗</div><div class="file-info-text"><strong id="fileName"></strong><small id="fileDetail"></small></div><button id="removeFile" class="icon-button" aria-label="Dosyayı ve listeyi kaldır" title="Dosyayı ve listeyi kaldır">×</button></div>
+          <div id="sheetControls" class="sheet-controls" hidden><label>Sayfa<select id="sheetSelect"></select></label><label>Kodların olduğu sütun<select id="columnSelect"></select></label><label class="check full"><input id="hasHeader" type="checkbox"> İlk satır başlık</label></div>
+          <div id="pdfOptions" class="pdf-options" hidden><label>PDF okuma yöntemi<select id="pdfMode"><option value="auto">Otomatik (önerilen)</option><option value="scan">Yalnızca barkod / QR görselleri</option><option value="text">Yalnızca yazılı kodlar</option></select></label></div>
+          <button id="editListLink" class="text-button list-link" type="button" hidden>Mevcut listeyi düzenle →</button>
+        </div>
+        <div id="textPanel" role="tabpanel" aria-labelledby="textTab">
+          <form id="manualForm" autocomplete="off"><label for="manualInput" class="field-label">Tek kod ekle</label><div class="manual-entry"><input id="manualInput" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Örn. 0001234567890"><button id="manualAdd" type="submit" class="primary">Ekle <span aria-hidden="true">+</span></button></div></form>
+          <label for="codeList" class="field-label">Kod listesi veya mail tablosu</label><textarea id="codeList" autocomplete="off" spellcheck="false" placeholder="Maildeki SERİ / SIRA / BARKOD tablosunu buraya yapıştır.&#10;Yalnızca BARKOD sütunu alınır.&#10;&#10;Tek sütun kod listesi de yapıştırabilirsin."></textarea><small class="hint">Mail tablosunu başlığıyla birlikte kopyala. BARKOD sütunu otomatik ayıklanır; seri, sıra ve mail metni listeye alınmaz.</small>
+        </div>
+        <div class="option-row"><label class="check"><input type="checkbox" id="numericZero" checked> Sayısal kodların başına 0 ekle</label></div>
+        <div class="option-row"><label class="check"><input type="checkbox" id="deduplicate"> Tekrar eden kodları kaldır</label><span class="info-mark" title="Kapalıyken dosyadaki sıralama ve tekrarlar korunur." aria-label="Kapalıyken sıralama ve tekrarlar korunur">i</span></div>
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <div id="progressArea" class="progress-area" hidden><div><span id="progressText">Hazırlanıyor…</span><span id="progressValue"></span></div><progress id="progressBar" max="100" value="0"></progress><button id="cancelJob" type="button" class="secondary cancel-button" hidden>İptal</button></div>
+        <div class="input-foot"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="m7 10 2 2 4-4"/></svg> Baştaki sıfırlar ve kod sırası korunur.</div>
+      </section>
+      <section class="output-panel panel" aria-labelledby="outputTitle">
+        <div class="output-head"><div class="section-title"><span class="step">02</span><div><h2 id="outputTitle">QR kodların</h2><p id="outputSubtitle">Kodun ve QR görseli, yan yana.</p></div></div><span class="count-badge" id="countBadge">Liste boş</span></div>
+        <div id="summary" class="summary" hidden><span><b id="codeCount">0</b> kod hazır</span><span><b id="uniqueCount">0</b> benzersiz</span><span id="duplicateSummary"></span></div>
+        <div class="copy-row"><button id="copyCodes" class="primary" type="button" disabled>Barkodları kopyala</button></div>
+        <div class="preview-toolbar"><button class="text-button" id="clearAll" type="button">Yeni liste</button><span><span class="status-dot"></span> ÇIKTI ÖNİZLEMESİ</span><label>A4 düzeni<select id="layoutSelect"><option value="20">Kompakt · 20 / sayfa</option><option value="10">Büyük · 10 / sayfa</option></select></label></div>
+        <div id="preview" class="preview" aria-live="polite"></div>
+        <button id="showMore" class="show-more" hidden>Daha fazla göster</button>
+        <div class="export-area"><div class="export-info"><strong id="exportTitle">İndirmeye hazır olduğunda</strong><small id="exportDetail">Tüm QR kodların tek dosyada bir araya gelir.</small></div><div class="export-actions"><button id="xlsxDownload" class="secondary" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h8l4 4v12H4zM12 2v5h4M7 10l5 5m0-5-5 5"/></svg>Excel indir</button><button id="pdfDownload" class="secondary" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>PDF indir</button><button id="printButton" class="primary print-button" disabled><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 6V2h10v4M5 14H2V7h16v7h-3M5 11h10v7H5z"/><path d="M14 9h1"/></svg>A4 yazdır</button></div></div>
+        <div id="pdfReady" class="pdf-ready" role="status" hidden><strong>PDF hazır</strong><small id="pdfReadyDetail"></small><div class="pdf-ready-actions"><a id="pdfOpen" class="secondary" target="_blank" rel="noopener">PDF’yi aç</a><a id="pdfAgain" class="secondary">Tekrar indir</a><button id="pdfShare" type="button" class="primary" hidden>Paylaş</button></div><p>PDF’yi açabilir veya Paylaş ile Dosyalar’a / Mail’e gönderebilirsin.</p></div>
+      </section>
+    </div>
+    
+    <footer><span>kodqr. <span class="footer-muted">Küçük bir araç, büyük bir kolaylık.</span></span><span>Ücretsiz · Dosyalar cihazında işlenir.</span></footer>
+  </main>
+  <noscript>Bu uygulamayı kullanmak için JavaScript’i etkinleştirmen gerekiyor.</noscript>
+</body>
+</html>
+
